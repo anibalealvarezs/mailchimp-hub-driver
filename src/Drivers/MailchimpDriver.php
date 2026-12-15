@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Anibalealvarezs\MailchimpHubDriver\Drivers;
 
 use Anibalealvarezs\ApiDriverCore\Classes\AggregationProfileTemplates;
+use Anibalealvarezs\ApiDriverCore\Enums\FunnelRole;
+use Anibalealvarezs\ApiDriverCore\Enums\FunnelStage;
 use Anibalealvarezs\ApiDriverCore\Interfaces\AggregationProfileProviderInterface;
 use Anibalealvarezs\ApiDriverCore\Interfaces\AuthProviderInterface;
 use Anibalealvarezs\ApiDriverCore\Interfaces\CanonicalMetricDictionaryProviderInterface;
 use Anibalealvarezs\ApiDriverCore\Interfaces\ChanneledAccountableInterface;
+use Anibalealvarezs\ApiDriverCore\Interfaces\FunnelCapabilityProviderInterface;
 use Anibalealvarezs\ApiDriverCore\Interfaces\MultiAccountAuthProviderInterface;
 use Anibalealvarezs\ApiDriverCore\Interfaces\PreAggregationProviderInterface;
 use Anibalealvarezs\ApiDriverCore\Interfaces\SyncDriverInterface;
@@ -21,7 +24,7 @@ use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class MailchimpDriver implements SyncDriverInterface, PreAggregationProviderInterface, AggregationProfileProviderInterface, CanonicalMetricDictionaryProviderInterface, ChanneledAccountableInterface
+class MailchimpDriver implements SyncDriverInterface, PreAggregationProviderInterface, AggregationProfileProviderInterface, CanonicalMetricDictionaryProviderInterface, ChanneledAccountableInterface, FunnelCapabilityProviderInterface
 {
     use SyncDriverTrait;
 
@@ -74,6 +77,46 @@ class MailchimpDriver implements SyncDriverInterface, PreAggregationProviderInte
     public static function getPublicResources(): array
     {
         return ['metrics' => 'mailchimp_metrics'];
+    }
+
+    public static function getFunnelRoles(): array
+    {
+        return [FunnelRole::CRM_MESSAGING, FunnelRole::COMMERCE_STORE];
+    }
+
+    public static function getFunnelStageSignals(): array
+    {
+        return [
+            FunnelStage::TOFU->value => [
+                'metrics' => ['sends'],
+            ],
+            FunnelStage::MOFU->value => [
+                'metrics' => ['opens', 'clicks', 'clicks_unique'],
+            ],
+            FunnelStage::BOFU->value => [
+                'metrics' => ['orders'],
+                'value_metrics' => ['revenue'],
+                'attribution_type' => 'source_of_truth',
+            ],
+            FunnelStage::RETENTION->value => [
+                'metrics' => ['opens', 'clicks', 'orders'],
+                'value_metrics' => ['revenue'],
+            ],
+        ];
+    }
+
+    public static function supportsObjectiveSplitting(): bool
+    {
+        return false;
+    }
+
+    public static function getIdentityBridgeCapabilities(): array
+    {
+        return [
+            'participates_in_journeys' => true,
+            'identity_keys' => ['email_hash', 'campaign_id', 'store_id'],
+            'role' => 'both',
+        ];
     }
 
     public static function getChannelLabel(): string
