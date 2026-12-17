@@ -88,7 +88,8 @@ class MailchimpDriver implements SyncDriverInterface, PreAggregationProviderInte
     {
         return [
             FunnelStage::MOFU->value => [
-                'metrics' => ['opens', 'clicks', 'clicks_unique'],
+                'metrics' => ['clicks_unique', 'clicks', 'opens'],
+                'primary_metric' => 'clicks_unique',
             ],
             FunnelStage::BOFU->value => [
                 'metrics' => ['orders'],
