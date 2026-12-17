@@ -87,9 +87,6 @@ class MailchimpDriver implements SyncDriverInterface, PreAggregationProviderInte
     public static function getFunnelStageSignals(): array
     {
         return [
-            FunnelStage::TOFU->value => [
-                'metrics' => ['sends'],
-            ],
             FunnelStage::MOFU->value => [
                 'metrics' => ['opens', 'clicks', 'clicks_unique'],
             ],
